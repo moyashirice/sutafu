@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>大和自転車鉄道 代官支社｜電子スタフ管理システム（JSON読込対応）</title>
+  <style>
+    :root {
+      --navy: #0f2942;
+      --emerald: #0a7a5a;
+      --accent: #d9534f;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #1e293b;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .app-header {
+      background: var(--navy);
+      color: #fff;
+      padding: 16px 20px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .app-header h1 { font-size: 1.2rem; letter-spacing: 0.04em; }
+    .app-header .sub { font-size: 0.82rem; opacity: 0.85; margin-top: 4px; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .control-group {
+      background: rgba(255,255,255,0.12);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    select, button, input[type="date"] {
+      font-family: inherit;
+      font-size: 0.88rem;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .btn-print {
+      background: var(--emerald);
+      color: #fff;
+      border: none;
+      font-weight: bold;
+    }
+    .btn-import {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      font-weight: bold;
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .import-msg {
+      max-width: 920px;
+      margin: 0 auto 12px auto;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      display: none;
+    }
+    .import-msg.ok {
+      display: block;
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+    }
+    .import-msg.err {
+      display: block;
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 auto 14px auto;
+      max-width: 920px;
+    }
+    .tab-btn {
+      padding: 9px 14px;
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 8px;
+      font-weight: bold;
+      color: var(--navy);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tab-btn.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+    .tab-btn.custom-tab {
+      border-style: dashed;
+      border-color: #2563eb;
+    }
+    .tab-btn.custom-tab.active {
+      background: #1d4ed8;
+      border-style: solid;
+    }
+    .tab-remove {
+      font-size: 0.78rem;
+      opacity: 0.8;
+      margin-left: 4px;
+      padding: 0 4px;
+      border-radius: 4px;
+    }
+    .tab-remove:hover {
+      background: rgba(255,255,255,0.25);
+      opacity: 1;
+    }
+    .staff-sheet {
+      background: var(--card);
+      border: 2px solid var(--navy);
+      border-radius: 8px;
+      padding: 20px;
+      max-width: 920px;
+      margin: 0 auto;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    }
+    .sheet-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-bottom: 3px solid var(--navy);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .train-badge {
+      display: inline-block;
+      background: var(--emerald);
+      color: #fff;
+      padding: 3px 10px;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin-right: 8px;
+    }
+    .train-badge.exp { background: var(--accent); }
+    .train-badge.custom { background: #2563eb; }
+    .train-no { font-size: 1.5rem; font-weight: bold; color: var(--navy); }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+    }
+    .meta-item {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 6px;
+    }
+    .meta-item strong { color: var(--navy); display: block; font-size: 0.78rem; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      margin-bottom: 16px;
+    }
+    th, td {
+      border: 1px solid #94a3b8;
+      padding: 8px 10px;
+      text-align: center;
+    }
+    th {
+      background: #e2e8f0;
+      color: var(--navy);
+      font-weight: bold;
+    }
+    td.station {
+      text-align: left;
+      font-weight: bold;
+    }
+    td.note {
+      text-align: left;
+      font-size: 0.82rem;
+      line-height: 1.4;
+    }
+    .tag {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.74rem;
+      font-weight: bold;
+      margin-right: 4px;
+      margin-bottom: 2px;
+    }
+    .tag-saiji { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .tag-hisaiji { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .tag-melody { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+    .tag-alert { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .footer-notes {
+      background: #f8fafc;
+      border-left: 4px solid var(--navy);
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      line-height: 1.5;
+    }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .app-header, .tabs, .import-msg { display: none !important; }
+      .staff-sheet { border: 2px solid #000; box-shadow: none; max-width: 100%; padding: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <h1>大和自転車鉄道 代官支社｜電子スタフ管理システム</h1>
+      <div class="sub">基準日切替対応（12/28ダイヤ改正・12/29南大和4番線切替反映済）＋ JSONジェネレーター読込対応</div>
+    </div>
+    <div class="controls">
+      <div class="control-group">
+        <label for="baseDate">基準日:</label>
+        <input type="date" id="baseDate" value="2026-12-28" />
+      </div>
+      <label class="btn-import" for="jsonFileInput">📂 JSON読込</label>
+      <input type="file" id="jsonFileInput" accept=".json,application/json" multiple style="display:none;" />
+      <button class="btn-print" onclick="window.print()">🖨️ スタフ印刷 (A4縦)</button>
+    </div>
+  </header>
+
+  <div id="importMsg" class="import-msg"></div>
+  <nav class="tabs" id="trainTabs"></nav>
+  <main class="staff-sheet" id="staffSheet"></main>
+
+  <script>
+    const STAFF_DATA = [
+      {
+        id: "101M",
+        label: "101M 代官本線 (代官→下和田)",
+        type: "各駅停車",
+        isExpress: false,
+        isCustom: false,
+        line: "代官本線",
+        operation: "ツーマン／一部訓練",
+        section: "代官 → 下和田",
+        stops: [
+          {
+            station: "代官",
+            arr: "始発",
+            dep: "07:00",
+            track: () => "0番線",
+            melody: (d) => d >= "2026-12-27" ? "引力" : "クリスマス限定曲 (サビver)",
+            broadcast: () => "代官駅到着放送（試験版・0番線表記整合監視）"
+          },
+          {
+            station: "南代官",
+            arr: "07:02",
+            dep: "07:03",
+            track: () => "下り",
+            melody: () => "-",
+            broadcast: () => "新型接近放送（上下共通）※操作盤ロック徹底"
+          },
+          {
+            station: "八幡橋",
+            arr: "07:05",
+            dep: "07:06",
+            track: () => "下り",
+            melody: () => "-",
+            broadcast: () => "新型接近放送（上下共通）"
+          },
+          {
+            station: "学校前",
+            arr: "07:08",
+            dep: "07:09",
+            track: () => "下り",
+            melody: () => "-",
+            broadcast: () => "新型接近放送（上下共通）"
+          },
+          {
+            station: "南大和",
+            arr: "07:11",
+            dep: "07:12",
+            track: () => "1番線",
+            melody: () => "-",
+            broadcast: (d) => d >= "2026-12-29"
+              ? "南大和到着放送（1番線下り・2番線上り・3番線ヨリモスズキライン・4番線特急案内）"
+              : "南大和到着放送（1番線下り・2番線上り・3番線ヨリモスズキライン）"
+          },
+          {
+            station: "渋谷五丁目",
+            arr: "07:14",
+            dep: "07:15",
+            track: () => "下り",
+            melody: () => "-",
+            broadcast: () => "新型接近放送（上下共通）"
+          },
+          {
+            station: "高座",
+            arr: "07:17",
+            dep: "07:18",
+            track: () => "下り",
+            melody: () => "-",
+            broadcast: () => "新型接近放送（上下共通）"
+          },
+          {
+            station: "高座渋谷",
+            arr: "07:20",
+            dep: "07:21",
+            track: () => "下り",
+            melody: () => "-",
+            broadcast: () => "新型接近放送（上下共通）"
+          },
+          {
+            station: "下和田",
+            arr: "07:24",
+            dep: "終着",
+            track: () => "1番線",
+            melody: () => "-",
+            broadcast: () => "終着確認・乗降終了確認"
+          }
+        ],
+        notes: [
+          "新型接近放送（上下共通）文面：「まもなく 列車がまいります。危ないですから 十分に下がって お待ちください。」（2回吹鳴）",
+          "南代官駅：無断押下再発防止のため遠隔ロック状態を継続確認。"
+        ]
+      },
+      {
+        id: "301M",
+        label: "301M 綾瀬線ワンマン (代官→綾瀬)",
+        type: "ワンマン各停",
+        isExpress: false,
+        isCustom: false,
+        line: "綾瀬線",
+        operation: "ワンマン運転",
+        section: "代官 → 綾瀬",
+        stops: [
+          {
+            station: "代官",
+            arr: "始発",
+            dep: "07:10",
+            track: () => "3番線",
+            melody: (d) => d >= "2026-12-27" ? "浮遊都市" : "クリスマス限定曲 (Bメロver)",
+            broadcast: () => "ワンマン戸閉・メロディ連動確認"
+          },
+          {
+            station: "代官三丁目",
+            arr: "07:12",
+            dep: "07:13",
+            track: () => "下り",
+            melody: () => "-",
+            broadcast: () => "現行放送（新型接近対象外）"
+          },
+          {
+            station: "山不二",
+            arr: "07:15",
+            dep: "07:16",
+            track: () => "下り",
+            melody: () => "-",
+            broadcast: () => "新型接近放送（上下共通）"
+          },
+          {
+            station: "本蓼川",
+            arr: "07:18",
+            dep: "07:19",
+            track: () => "下り",
+            melody: () => "-",
+            broadcast: () => "新型接近放送（上下共通）"
+          },
+          {
+            station: "綾瀬大橋",
+            arr: "07:21",
+            dep: "07:22",
+            track: () => "下り",
+            melody: () => "-",
+            broadcast: () => "新型接近放送（上下共通）"
+          },
+          {
+            station: "与蔵山下",
+            arr: "07:24",
+            dep: "07:25",
+            track: () => "下り",
+            melody: () => "-",
+            broadcast: () => "新型接近放送（上下共通）"
+          },
+          {
+            station: "深谷",
+            arr: "07:27",
+            dep: "07:28",
+            track: () => "下り",
+            melody: () => "-",
+            broadcast: () => "新型接近放送（上下共通）"
+          },
+          {
+            station: "綾瀬小学校前",
+            arr: "07:30",
+            dep: "07:31",
+            track: () => "下り",
+            melody: () => "-",
+            broadcast: () => "新型接近放送（上下共通）"
+          },
+          {
+            station: "綾瀬",
+            arr: "07:34",
+            dep: "終着",
+            track: () => "1・2番線",
+            melody: () => "-",
+            broadcast: () => "終着確認・ホーム安全確認"
+          }
+        ],
+        notes: [
+          "12/28（月）ダイヤ改正よりワンマン運転拡大区間。",
+          "乗降終了確認→戸閉合図→発車メロディ連動の手順を厳守。"
+        ]
+      },
+      {
+        id: "LTD-EXP",
+        label: "直通特急 (鈴木家→代官→綾瀬)",
+        type: "直通特急",
+        isExpress: true,
+        isCustom: false,
+        line: "鈴木支社・代官本線・綾瀬線",
+        operation: "1日4本（04:00 / 11:00 / 16:00 / 19:00）",
+        section: "鈴木家 → 代官 → 綾瀬",
+        stops: [
+          {
+            station: "鈴木家",
+            arr: "始発",
+            dep: "04:00 / 11:00 / 16:00 / 19:00",
+            track: () => "特急ホーム",
+            melody: () => "-",
+            broadcast: () => "鈴木支社境界・指令連絡確認"
+          },
+          {
+            station: "南大和",
+            arr: "通過/停車*",
+            dep: "-",
+            track: (d) => d >= "2026-12-29" ? "4番線 (変更)" : "1番線 (現行)",
+            melody: (d) => d >= "2026-12-29" ? "AIZUその名の情熱" : "クリスマスケーキ",
+            broadcast: (d) => d >= "2026-12-29"
+              ? "※12/29〜特急は4番線到着！誤乗防止案内徹底"
+              : "現行1番線扱い（12/29より4番線へ変更予定）"
+          },
+          {
+            station: "代官",
+            arr: "接続確認",
+            dep: "定時発車",
+            track: () => "4番線 (特急)",
+            melody: () => "代官d ロングver",
+            broadcast: () => "到着放送鳴り終わり前のメロディ吹鳴はダイヤ上問題なし"
+          },
+          {
+            station: "綾瀬",
+            arr: "終着",
+            dep: "-",
+            track: () => "3番線 (特急)",
+            melody: () => "Forever Love",
+            broadcast: () => "特急専用ホーム着・車掌／ワンマン区分確認"
+          }
+        ],
+        notes: [
+          "2026年12月28日（月）より鈴木支社との直通特急運転開始。",
+          "途中駅は現行の特急停車駅に準じる。最短距離運賃計算・大回り乗車解禁済。"
+        ]
+      }
+    ];
+
+    let activeTrainId = "101M";
+    const baseDateInput = document.getElementById("baseDate");
+    const tabsEl = document.getElementById("trainTabs");
+    const sheetEl = document.getElementById("staffSheet");
+    const jsonFileInput = document.getElementById("jsonFileInput");
+    const importMsgEl = document.getElementById("importMsg");
+
+    function showMsg(text, isError = false) {
+      importMsgEl.textContent = text;
+      importMsgEl.className = "import-msg " + (isError ? "err" : "ok");
+      setTimeout(() => {
+        if (importMsgEl.textContent === text) {
+          importMsgEl.className = "import-msg";
+          importMsgEl.textContent = "";
+        }
+      }, 4500);
+    }
+
+    function autoMelody(station, trainType, line, d) {
+      const isExp = trainType.includes("特急");
+      if (station === "代官") {
+        if (isExp) return "代官d ロングver";
+        if (line.includes("綾瀬")) return d >= "2026-12-27" ? "浮遊都市" : "クリスマス限定曲 (Bメロver)";
+        return d >= "2026-12-27" ? "引力" : "クリスマス限定曲 (サビver)";
+      }
+      if (station === "南大和" && isExp) {
+        return d >= "2026-12-29" ? "AIZUその名の情熱" : "クリスマスケーキ";
+      }
+      if (station === "綾瀬" && isExp) {
+        return "Forever Love";
+      }
+      return "-";
+    }
+
+    function autoTrack(station, trainType, direction, d) {
+      const isExp = trainType.includes("特急");
+      if (station === "代官" && isExp) return "4番線 (特急)";
+      if (station === "南大和" && isExp) return d >= "2026-12-29" ? "4番線 (変更)" : "1番線 (現行)";
+      if (station === "綾瀬" && isExp) return "3番線 (特急)";
+      return direction || "-";
+    }
+
+    function autoBroadcast(station, trainType, d) {
+      const isExp = trainType.includes("特急");
+      const daikanNew = ["南代官", "八幡橋", "学校前", "渋谷五丁目", "高座", "高座渋谷"];
+      const ayaseNew = ["山不二", "本蓼川", "綾瀬大橋", "与蔵山下", "深谷", "綾瀬小学校前"];
+      if (daikanNew.includes(station) || ayaseNew.includes(station)) {
+        return station === "南代官"
+          ? "新型接近放送（上下共通）※操作盤ロック徹底"
+          : "新型接近放送（上下共通）";
+      }
+      if (station === "南大和") {
+        if (isExp) {
+          return d >= "2026-12-29"
+            ? "※12/29〜特急は4番線到着！誤乗防止案内徹底"
+            : "現行1番線扱い（12/29より4番線へ変更予定）";
+        }
+        return d >= "2026-12-29"
+          ? "南大和到着放送（1番線下り・2番線上り・3番線ヨリモスズキライン・4番線特急案内）"
+          : "南大和到着放送（1番線下り・2番線上り・3番線ヨリモスズキライン）";
+      }
+      return "-";
+    }
+
+    function importJsonObject(json, filename) {
+      if (!json || !Array.isArray(json.stops) || json.stops.length === 0) {
+        throw new Error(`${filename}: stops配列が見つかりません。`);
+      }
+      const trainId = String(json.train_id || filename.replace(/\.json$/i, "")).trim();
+      const trainType = String(json.train_type || "各駅停車");
+      const line = String(json.line || "読込路線");
+      const direction = String(json.direction || "");
+      const stops = json.stops;
+      const firstSt = stops[0].station;
+      const lastSt = stops[stops.length - 1].station;
+
+      const customEntry = {
+        id: trainId,
+        label: `${trainId} ${trainType} (${firstSt}→${lastSt})`,
+        type: trainType,
+        isExpress: trainType.includes("特急"),
+        isCustom: true,
+        line: line,
+        operation: `${direction ? direction + " / " : ""}JSON読込 (${filename})`,
+        section: `${firstSt} → ${lastSt}`,
+        baseDate: json.base_date || "",
+        stops: stops.map((s) => {
+          const isSaiji = typeof s.is_saiji === "boolean"
+            ? s.is_saiji
+            : (s.timing_type !== "非採時");
+          return {
+            station: s.station || "-",
+            timingType: isSaiji ? "採時" : "非採時",
+            arr: isSaiji ? (s.arrival || "-") : "（非採時）",
+            dep: isSaiji ? (s.departure || "-") : "（非採時）",
+            track: (d) => autoTrack(s.station, trainType, direction, d),
+            melody: (d) => autoMelody(s.station, trainType, line, d),
+            broadcast: (d) => autoBroadcast(s.station, trainType, d)
+          };
+        }),
+        notes: [
+          `JSONファイル「${filename}」から読み込みました（採時／非採時区分・時刻反映済）。`,
+          "番線・発車メロディ・接近／到着放送は基準日設定に基づき自動補完されます。"
+        ]
+      };
+
+      const existingIdx = STAFF_DATA.findIndex(t => t.id === trainId && t.isCustom);
+      if (existingIdx >= 0) {
+        STAFF_DATA[existingIdx] = customEntry;
+      } else {
+        STAFF_DATA.push(customEntry);
+      }
+
+      if (json.base_date) {
+        baseDateInput.value = json.base_date;
+      }
+      activeTrainId = trainId;
+      renderTabs();
+      renderSheet();
+      return trainId;
+    }
+
+    jsonFileInput.addEventListener("change", (e) => {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+      let loadedIds = [];
+      let errors = [];
+      let remaining = files.length;
+
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            const id = importJsonObject(parsed, file.name);
+            loadedIds.push(id);
+          } catch (err) {
+            errors.push(err.message || `${file.name} の読込に失敗しました。`);
+          } finally {
+            remaining--;
+            if (remaining === 0) {
+              if (errors.length > 0) {
+                showMsg(`読込エラー: ${errors.join(" / ")}`, true);
+              } else {
+                showMsg(`✅ JSON読込完了: ${loadedIds.join(", ")} を電子スタフに追加しました。`, false);
+              }
+              jsonFileInput.value = "";
+            }
+          }
+        };
+        reader.readAsText(file, "utf-8");
+      });
+    });
+
+    function removeCustomTrain(event, id) {
+      event.stopPropagation();
+      const idx = STAFF_DATA.findIndex(t => t.id === id && t.isCustom);
+      if (idx >= 0) {
+        STAFF_DATA.splice(idx, 1);
+        if (activeTrainId === id) {
+          activeTrainId = STAFF_DATA[0].id;
+        }
+        renderTabs();
+        renderSheet();
+        showMsg(`読込スタフ「${id}」を削除しました。`, false);
+      }
+    }
+
+    function renderTabs() {
+      tabsEl.innerHTML = STAFF_DATA.map(t => {
+        const customClass = t.isCustom ? "custom-tab" : "";
+        const activeClass = t.id === activeTrainId ? "active" : "";
+        const removeBtn = t.isCustom
+          ? `<span class="tab-remove" title="この読込スタフを削除" onclick="removeCustomTrain(event, '${t.id}')">✕</span>`
+          : "";
+        return `
+          <button class="tab-btn ${customClass} ${activeClass}" onclick="selectTrain('${t.id}')">
+            ${t.isCustom ? "📄 " : ""}${t.label}${removeBtn}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function selectTrain(id) {
+      activeTrainId = id;
+      renderTabs();
+      renderSheet();
+    }
+
+    function renderSheet() {
+      const dateVal = baseDateInput.value || "2026-12-28";
+      const train = STAFF_DATA.find(t => t.id === activeTrainId) || STAFF_DATA[0];
+      const badgeClass = train.isCustom
+        ? "train-badge custom"
+        : (train.isExpress ? "train-badge exp" : "train-badge");
+
+      const rowsHtml = train.stops.map(s => {
+        const track = s.track(dateVal);
+        const melody = s.melody(dateVal);
+        const bc = s.broadcast(dateVal);
+        const isChangeTrack = s.station === "南大和" && train.isExpress && dateVal >= "2026-12-29";
+        const timingBadge = s.timingType
+          ? `<br><span class="tag ${s.timingType === "採時" ? "tag-saiji" : "tag-hisaiji"}">${s.timingType}</span>`
+          : "";
+        return `
+          <tr>
+            <td class="station">${s.station}${timingBadge}</td>
+            <td>${s.arr}</td>
+            <td>${s.dep}</td>
+            <td>${isChangeTrack ? `<span class="tag tag-alert">${track}</span>` : track}</td>
+            <td>${melody !== "-" ? `<span class="tag tag-melody">♪ ${melody}</span>` : "-"}</td>
+            <td class="note">${bc}</td>
+          </tr>
+        `;
+      }).join("");
+
+      sheetEl.innerHTML = `
+        <div class="sheet-top">
+          <div>
+            <span class="${badgeClass}">${train.type}</span>
+            <span class="train-no">${train.id}</span>
+          </div>
+          <div style="font-size:0.9rem; font-weight:bold; color:#0f2942;">
+            基準日：${dateVal}（大和自転車鉄道 代官支社）
+          </div>
+        </div>
+        <div class="meta-grid">
+          <div class="meta-item"><strong>運転線区</strong>${train.line}</div>
+          <div class="meta-item"><strong>運転区間</strong>${train.section}</div>
+          <div class="meta-item"><strong>乗務・区分</strong>${train.operation}</div>
+          <div class="meta-item"><strong>データ元</strong>${train.isCustom ? "JSON読込スタフ" : "12/28 ダイヤ改正対応済"}</div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:16%;">停車場名</th>
+              <th style="width:12%;">着時刻</th>
+              <th style="width:16%;">発時刻</th>
+              <th style="width:14%;">着発番線</th>
+              <th style="width:18%;">発車メロディ</th>
+              <th style="width:24%;">放送・運転記事</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <div class="footer-notes">
+          <strong>【運輸指令室 共通事項】</strong><br />
+          ${train.notes.map(n => `・${n}`).join("<br />")}
+        </div>
+      `;
+    }
+
+    baseDateInput.addEventListener("change", renderSheet);
+    renderTabs();
+    renderSheet();
+  </script>
+</body>
+</html>
